@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cookies &amp; Milk: Listen &amp; Choose</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & RESET (100% SELF-CONTAINED VANILLA CSS)
+    ===================================================================== */
+    :root {
+      --bg-dark: #2c1a12;
+      --bg-mid: #462a1d;
+      --cream-50: #fffdf8;
+      --cream-100: #fbf3e4;
+      --cream-200: #f0dfc4;
+      --cocoa-900: #2b1810;
+      --cocoa-800: #3e2723;
+      --cocoa-600: #6d4c41;
+      --red-main: #c0392b;
+      --red-dark: #96281b;
+      --red-light: #fdecea;
+      --pine-main: #1e6b45;
+      --pine-dark: #144d31;
+      --pine-light: #e6f4ec;
+      --gold-main: #d9822b;
+      --gold-bright: #f4b400;
+      --gold-light: #fff6e0;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.28);
+      --shadow-btn: 0 4px 0 rgba(43, 24, 16, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, var(--bg-mid) 0%, var(--bg-dark) 100%);
+      color: var(--cocoa-800);
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       2. SUBTLE SNOWFALL
+    ===================================================================== */
+    #snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .flake {
+      position: absolute;
+      top: -16px;
+      color: rgba(255, 253, 248, 0.65);
+      user-select: none;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.75; }
+      90% { opacity: 0.65; }
+      100% { transform: translateY(105vh) translateX(28px) rotate(360deg); opacity: 0; }
+    }
+
+    /* =====================================================================
+       3. LAYOUT & HEADER
+    ===================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      background: var(--cream-50);
+      border: 3px solid var(--gold-main);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--cocoa-800);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--cocoa-900);
+      line-height: 1.15;
+    }
+
+    .brand-title span {
+      color: var(--red-main);
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .pill-gold { background: var(--gold-light); color: var(--cocoa-900); border: 1px solid var(--gold-main); }
+    .pill-pine { background: var(--pine-light); color: var(--pine-dark); border: 1px solid #9fd4b7; }
+    .pill-cream { background: var(--cream-200); color: var(--cocoa-800); }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--cream-200);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid rgba(62, 39, 35, 0.15);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--cocoa-800);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .mode-btn.active {
+      background: var(--cocoa-800);
+      color: var(--cream-50);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =====================================================================
+       4. BUTTONS
+    ===================================================================== */
+    .btn {
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      box-shadow: var(--shadow-btn);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(43, 24, 16, 0.35);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-red { background: var(--red-main); color: #fff; }
+    .btn-pine { background: var(--pine-main); color: #fff; }
+    .btn-gold { background: var(--gold-bright); color: var(--cocoa-900); }
+    .btn-cocoa { background: var(--cocoa-800); color: var(--cream-50); }
+    .btn-cream { background: var(--cream-200); color: var(--cocoa-900); }
+    .btn-lg { padding: 14px 26px; font-size: 1.15rem; border-radius: 16px; }
+
+    /* =====================================================================
+       5. MAIN STAGE CARDS
+    ===================================================================== */
+    .stage-card {
+      background: var(--cream-50);
+      border: 3px solid var(--cream-200);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Cookie Goal Bar */
+    .goal-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--cream-100);
+      border: 2px solid var(--cream-200);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      margin-bottom: 16px;
+    }
+
+    .cookie-meter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cookie-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: var(--cream-200);
+      border: 2px dashed #c8b294;
+      opacity: 0.65;
+    }
+
+    .cookie-dot.earned {
+      background: var(--gold-light);
+      border: 2px solid var(--gold-main);
+      opacity: 1;
+    }
+
+    /* Phase 1: Listen */
+    .listen-center {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 10px;
+      gap: 16px;
+    }
+
+    .phase-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--red-light);
+      color: var(--red-dark);
+      border: 1px solid #f2b8b5;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .listen-title {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 900;
+      color: var(--cocoa-900);
+    }
+
+    .listen-sub {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--cocoa-600);
+      font-weight: 700;
+      max-width: 540px;
+    }
+
+    .audio-orb {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      border: 5px solid var(--gold-bright);
+      background: linear-gradient(180deg, #d94333 0%, var(--red-dark) 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 8px 0 var(--cocoa-900), 0 14px 24px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    .audio-orb:hover { transform: translateY(-2px); }
+    .audio-orb:active { transform: translateY(4px); }
+
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 44px;
+    }
+
+    .wave-bar {
+      width: 8px;
+      height: 14px;
+      border-radius: 999px;
+      background: #fff;
+    }
+
+    .speaking .wave-bar {
+      animation: wave 0.65s ease-in-out infinite alternate;
+    }
+    .speaking .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .speaking .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .speaking .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .speaking .wave-bar:nth-child(5) { animation-delay: 0.48s; }
+
+    @keyframes wave {
+      0% { height: 12px; opacity: 0.65; }
+      100% { height: 42px; opacity: 1; }
+    }
+
+    /* Phase 2 & 3: Consensus & Reveal */
+    .choral-banner {
+      background: linear-gradient(90deg, var(--cocoa-900), var(--cocoa-800), var(--cocoa-900));
+      color: var(--cream-50);
+      border: 4px solid var(--gold-bright);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .choral-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--gold-bright);
+      margin-bottom: 4px;
+    }
+
+    .choral-text {
+      font-size: clamp(1.6rem, 3.6vw, 2.7rem);
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .consensus-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--cream-100);
+      border: 2px solid var(--cream-200);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .choices-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .vote-card {
+      position: relative;
+      background: #fff;
+      border: 3px solid var(--cream-200);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      overflow: hidden;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .vote-card.correct {
+      border-color: var(--pine-main);
+      background: var(--pine-light);
+    }
+
+    .vote-card.dimmed {
+      opacity: 0.65;
+    }
+
+    .vote-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: rgba(217, 130, 43, 0.22);
+      transition: width 0.4s ease;
+      pointer-events: none;
+    }
+
+    .vote-card.correct .vote-fill {
+      background: rgba(30, 107, 69, 0.22);
+    }
+
+    .vote-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .vote-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .letter-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--cocoa-800);
+      color: var(--cream-50);
+      font-weight: 900;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .vote-card.correct .letter-badge {
+      background: var(--pine-main);
+    }
+
+    .choice-label {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--cocoa-900);
+    }
+
+    .vote-stat {
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--cocoa-800);
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       6. PHASE 4: MYSTERY PICTURE REVEAL (CRISP, NEVER BLURRED)
+    ===================================================================== */
+    .mystery-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .mystery-frame {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      aspect-ratio: 16 / 10;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 6px solid var(--cocoa-800);
+      background: #1b2838;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .mystery-picture {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .mystery-picture img,
+    .mystery-picture svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 5-box CSS Grid: 2 boxes top row (span 3 cols each), 3 boxes bottom row (span 2 cols each) */
+    .mystery-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+    }
+
+    .gift-box {
+      position: relative;
+      border: 3px solid var(--gold-bright);
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: repeating-linear-gradient(
+        45deg,
+        #c0392b,
+        #c0392b 16px,
+        #a93226 16px,
+        #a93226 32px
+      );
+      transition: transform 0.45s ease, opacity 0.4s ease;
+      overflow: hidden;
+    }
+
+    .gift-box:nth-child(1) { grid-column: 1 / span 3; grid-row: 1; }
+    .gift-box:nth-child(2) { grid-column: 4 / span 3; grid-row: 1; }
+    .gift-box:nth-child(3) { grid-column: 1 / span 2; grid-row: 2; }
+    .gift-box:nth-child(4) { grid-column: 3 / span 2; grid-row: 2; }
+    .gift-box:nth-child(5) { grid-column: 5 / span 2; grid-row: 2; }
+
+    .gift-box::before {
+      content: '';
+      position: absolute;
+      top: 0; bottom: 0; left: 50%;
+      width: 14px;
+      transform: translateX(-50%);
+      background: var(--gold-bright);
+    }
+
+    .gift-box::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 14px;
+      transform: translateY(-50%);
+      background: var(--gold-bright);
+    }
+
+    .gift-num {
+      position: relative;
+      z-index: 2;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--cream-50);
+      border: 4px solid var(--gold-main);
+      color: var(--cocoa-900);
+      font-size: 1.75rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .gift-box:hover:not(.opened) {
+      filter: brightness(1.08);
+    }
+
+    .gift-box.opened {
+      opacity: 0;
+      transform: scale(0.35) rotate(12deg);
+      pointer-events: none;
+    }
+
+    /* =====================================================================
+       7. STUDENT VIEW (iPAD) - TEXT-ONLY CHOICES
+    ===================================================================== */
+    .student-wrap {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .student-choice-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--cream-50);
+      border: 4px solid var(--cream-200);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .student-choice-btn:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .student-choice-btn.selected {
+      border-color: var(--gold-bright);
+      background: var(--gold-light);
+    }
+
+    .student-choice-btn.reveal-correct {
+      border-color: var(--pine-main);
+      background: var(--pine-light);
+    }
+
+    .student-choice-btn.reveal-wrong {
+      border-color: var(--red-main);
+      background: var(--red-light);
+    }
+
+    .student-choice-text {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--cocoa-900);
+      line-height: 1.3;
+    }
+
+    .feedback-box {
+      border-radius: 16px;
+      padding: 14px 18px;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 900;
+      border: 3px solid transparent;
+    }
+
+    .feedback-right { background: var(--pine-light); color: var(--pine-dark); border-color: var(--pine-main); }
+    .feedback-wrong { background: var(--gold-light); color: var(--cocoa-900); border-color: var(--gold-main); }
+
+    /* =====================================================================
+       8. MODALS (SOLID DARK OVERLAY - ZERO BACKDROP-BLUR)
+    ===================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(24, 13, 9, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: var(--cream-50);
+      border: 4px solid var(--gold-main);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-box.modal-sm {
+      max-width: 420px;
+    }
+
+    .modal-head {
+      background: var(--cocoa-800);
+      color: var(--cream-50);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .close-btn:hover { background: var(--red-main); }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-foot {
+      background: var(--cream-100);
+      border-top: 2px solid var(--cream-200);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .settings-group {
+      background: var(--cream-100);
+      border: 2px solid var(--cream-200);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-group h4 {
+      margin: 0;
+      font-size: 1.02rem;
+      color: var(--cocoa-900);
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--cocoa-800);
+      margin-bottom: 4px;
+    }
+
+    .field input[type="text"],
+    .field input[type="password"],
+    .field input[type="url"],
+    .field select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--cream-200);
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--cocoa-900);
+    }
+
+    .q-edit-card {
+      background: #fff;
+      border: 2px solid var(--cream-200);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Toast */
+    #toast-area {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--cocoa-900);
+      color: var(--cream-50);
+      border: 2px solid var(--gold-bright);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Subtle Snowfall -->
+  <div id="snow-layer" aria-hidden="true"></div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-area" aria-live="polite"></div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">🍪</div>
+        <div>
+          <h1 class="brand-title">Cookies &amp; Milk: <span>Listen &amp; Choose</span></h1>
+          <div class="brand-meta">
+            <span id="badge-progress" class="pill pill-gold">Question 1 of 5</span>
+            <span id="badge-room" class="pill pill-pine">Room ----</span>
+            <span id="badge-sync" class="pill pill-cream">Local Sync</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1-Click Mode Toggle (Hidden when URL-locked to student) -->
+      <div id="mode-switch-wrap" class="mode-switch" role="group" aria-label="View Mode">
+        <button id="btn-mode-teacher" class="mode-btn active" type="button">🖥️ Smartboard</button>
+        <button id="btn-mode-student" class="mode-btn" type="button">📱 Student View</button>
+      </div>
+
+      <!-- Teacher Action Buttons (Hidden in Student View) -->
+      <div id="teacher-toolbar" class="toolbar">
+        <button id="btn-open-qr" class="btn btn-pine" type="button">📱 Room QR</button>
+        <button id="btn-open-mystery" class="btn btn-gold" type="button">🎁 Mystery Picture (<span id="hdr-uncovered">0</span>/5)</button>
+        <button id="btn-open-settings" class="btn btn-cocoa" type="button">⚙️ Settings</button>
+        <button id="btn-reset-game" class="btn btn-cream" type="button">↺ Reset</button>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         SMARTBOARD (TEACHER) VIEW
+    =================================================================== -->
+    <main id="teacher-view" class="stage-card">
+
+      <!-- Shared Class Goal Cookie Meter -->
+      <div class="goal-strip">
+        <div style="font-weight:800; color:var(--cocoa-800); font-size:0.95rem;">
+          🍪 Class Goal Meter <span id="goal-target-label" style="color:var(--pine-main);">(Target: 75%)</span>
+        </div>
+        <div id="cookie-meter" class="cookie-meter"></div>
+      </div>
+
+      <!-- PHASE 1: EYES-UP LISTEN -->
+      <section id="phase-listen" class="listen-center">
+        <div class="phase-tag">🎧 PHASE 1 · EYES UP &amp; LISTEN</div>
+        <h2 id="listen-q-heading" class="listen-title">Question 1 of 5</h2>
+        <p class="listen-sub">Student iPads are locked on the waiting screen. Play the audio as many times as needed, then open answers.</p>
+
+        <button id="btn-play-audio" class="audio-orb" type="button">
+          <div id="audio-wave" class="wave-bars">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+          <span id="play-audio-label" style="font-size:1.15rem; font-weight:900;">🔊 Play Question Audio</span>
+        </button>
+
+        <button id="btn-open-answers" class="btn btn-pine btn-lg" type="button">
+          🔓 Open Answers on iPads
+        </button>
+      </section>
+
+      <!-- PHASE 2 (OPEN) & PHASE 3 (REVEAL) -->
+      <section id="phase-open-reveal" class="hidden">
+        <!-- Choral Read Banner (Visible only in 'reveal' phase) -->
+        <div id="choral-banner" class="choral-banner hidden">
+          <div class="choral-label">🗣️ Choral Read Together</div>
+          <p id="choral-question" class="choral-text"></p>
+        </div>
+
+        <!-- Consensus Status & Controls -->
+        <div class="consensus-bar">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <button id="btn-replay-audio" class="btn btn-red" type="button">🔊 Replay Audio</button>
+            <span id="vote-count-label" style="font-weight:900; font-size:1.05rem;">0 votes</span>
+            <span id="accuracy-badge" class="pill pill-pine hidden" style="font-size:0.95rem; padding:6px 12px;"></span>
+          </div>
+          <button id="btn-sim-votes" class="btn btn-cream" type="button">🧪 Simulate Votes</button>
+        </div>
+
+        <!-- 4 Live Anonymous Vote Bars -->
+        <div id="teacher-choices" class="choices-grid"></div>
+
+        <!-- Phase Action Buttons -->
+        <div class="action-row">
+          <button id="btn-reveal" class="btn btn-gold btn-lg" type="button">✨ Reveal Answer</button>
+          <button id="btn-go-uncover" class="btn btn-red btn-lg hidden" type="button">🎁 Uncover a Box!</button>
+          <button id="btn-next-q" class="btn btn-pine btn-lg hidden" type="button">Next Question →</button>
+        </div>
+      </section>
+
+      <!-- PHASE 4: MYSTERY PICTURE REVEAL -->
+      <section id="phase-uncover" class="hidden">
+        <div class="mystery-header">
+          <div>
+            <h2 style="margin:0; font-size:1.55rem; font-weight:900; color:var(--cocoa-900);">🎁 Tap a Box to Uncover!</h2>
+            <p style="margin:4px 0 0; font-weight:700; color:var(--cocoa-600); font-size:0.95rem;">
+              Ask the class which number (1–5) they want to open.
+            </p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btn-back-to-q" class="btn btn-cream" type="button">← Back to Question</button>
+            <button id="btn-uncover-next" class="btn btn-pine" type="button">Next Question →</button>
+          </div>
+        </div>
+
+        <div class="mystery-frame">
+          <div id="mystery-picture-slot" class="mystery-picture"></div>
+          <div id="mystery-grid" class="mystery-grid"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ===================================================================
+         STUDENT VIEW (iPAD)
+    =================================================================== -->
+    <main id="student-view" class="student-wrap hidden">
+
+      <!-- Waiting / Listen Screen -->
+      <section id="student-listen" class="stage-card" style="text-align:center; align-items:center; gap:14px; padding:34px 20px;">
+        <svg viewBox="0 0 200 170" width="160" height="136" aria-hidden="true">
+          <ellipse cx="100" cy="142" rx="74" ry="18" fill="#efe4d4" stroke="#d5bfa3" stroke-width="4"/>
+          <path d="M122 36 L158 36 L150 132 Q140 138 130 132 Z" fill="#ffffff" stroke="#cfd8dc" stroke-width="4"/>
+          <path d="M124 58 L156 58 L149 129 Q140 134 131 129 Z" fill="#fffdf7"/>
+          <circle cx="72" cy="112" r="32" fill="#d99b52" stroke="#8d5a2b" stroke-width="4"/>
+          <circle cx="62" cy="102" r="5" fill="#4e2e1e"/>
+          <circle cx="82" cy="100" r="4.5" fill="#4e2e1e"/>
+          <circle cx="74" cy="120" r="5" fill="#4e2e1e"/>
+          <circle cx="58" cy="120" r="4" fill="#4e2e1e"/>
+          <circle cx="88" cy="118" r="4" fill="#4e2e1e"/>
+        </svg>
+        <h2 id="student-wait-title" style="margin:0; font-size:2rem; font-weight:900; color:var(--cocoa-900);">Listen carefully...</h2>
+        <p id="student-wait-sub" style="margin:0; font-size:1.15rem; font-weight:700; color:var(--cocoa-600);">Eyes up on the Smartboard!</p>
+      </section>
+
+      <!-- Open & Reveal Screen (TEXT-ONLY CHOICES) -->
+      <section id="student-choices-panel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+        <div id="student-choral" class="choral-banner hidden" style="margin-bottom:0;">
+          <div class="choral-label">🗣️ Question</div>
+          <p id="student-choral-text" class="choral-text" style="font-size:1.7rem;"></p>
+        </div>
+
+        <div id="student-feedback" class="feedback-box hidden"></div>
+
+        <div id="student-prompt" style="text-align:center; color:var(--cream-50); font-weight:800; font-size:1.15rem;">
+          Tap the best answer!
+        </div>
+
+        <div id="student-choice-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- =====================================================================
+       MODAL: ROOM QR
+  ===================================================================== -->
+  <div id="modal-qr" class="modal-overlay hidden">
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <h3>📱 Join on Student iPads</h3>
+        <button class="close-btn" data-close="modal-qr" type="button">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center; align-items:center;">
+        <div style="font-weight:800; color:var(--cocoa-600);">Room Code</div>
+        <div id="qr-room-code" style="font-size:2.2rem; font-weight:900; letter-spacing:4px; color:var(--red-main);">----</div>
+        <div style="background:#fff; padding:12px; border-radius:14px; border:3px solid var(--cream-200);">
+          <img id="qr-img" alt="Room QR Code" width="210" height="210" style="display:block;" />
+          <div id="qr-fallback" class="hidden" style="padding:18px; font-weight:700; color:var(--cocoa-600); font-size:0.9rem;">
+            QR image offline — copy the student link below!
+          </div>
+        </div>
+        <div id="qr-url-text" style="font-size:0.78rem; word-break:break-all; color:var(--cocoa-600); background:var(--cream-100); padding:8px; border-radius:8px; width:100%;"></div>
+        <div style="display:flex; flex-direction:column; gap:8px; width:100%;">
+          <button id="btn-copy-link" class="btn btn-pine" type="button">📋 Copy Student Join Link</button>
+          <button id="btn-open-student-tab" class="btn btn-gold" type="button">📱 Open Student View in New Tab</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: SETTINGS
+  ===================================================================== -->
+  <div id="modal-settings" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>⚙️ Teacher Settings</h3>
+        <button class="close-btn" data-close="modal-settings" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Audio -->
+        <div class="settings-group">
+          <h4>🔊 Audio (Browser TTS &amp; Optional ElevenLabs)</h4>
+          <div class="field">
+            <label for="set-voice">Browser TTS Voice</label>
+            <select id="set-voice"></select>
+          </div>
+          <div class="field">
+            <label for="set-rate">Speech Rate: <span id="set-rate-val">0.95x</span></label>
+            <input id="set-rate" type="range" min="0.65" max="1.25" step="0.05" value="0.95" style="width:100%;" />
+          </div>
+          <div class="field">
+            <label for="set-eleven-key">ElevenLabs API Key (Optional)</label>
+            <input id="set-eleven-key" type="password" placeholder="sk_..." />
+          </div>
+          <div class="field">
+            <label for="set-eleven-voice">ElevenLabs Voice ID (Optional)</label>
+            <input id="set-eleven-voice" type="text" placeholder="21m00Tcm4TlvDq8ikWAM" />
+          </div>
+        </div>
+
+        <!-- Class Goal & Picture -->
+        <div class="settings-group">
+          <h4>🎁 Class Goal &amp; Mystery Picture</h4>
+          <div class="field">
+            <label for="set-goal">Class Accuracy Target: <span id="set-goal-val">75%</span></label>
+            <input id="set-goal" type="range" min="50" max="100" step="5" value="75" style="width:100%;" />
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <label class="btn btn-gold" style="cursor:pointer;">
+              🖼️ Upload Custom Picture
+              <input id="set-pic-file" type="file" accept="image/*" class="hidden" />
+            </label>
+            <button id="btn-reset-pic" class="btn btn-cream" type="button">Reset to Default Picture</button>
+          </div>
+        </div>
+
+        <!-- Firebase -->
+        <div class="settings-group">
+          <h4>🔥 Firebase Realtime Database (Optional Multi-Device Sync)</h4>
+          <div class="field">
+            <label for="set-fb-url">Database URL (leave blank for Local Sync)</label>
+            <input id="set-fb-url" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+          </div>
+        </div>
+
+        <!-- Question Editor -->
+        <div class="settings-group">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <h4>📖 Question Editor</h4>
+            <div style="display:flex; gap:6px;">
+              <button id="btn-add-q" class="btn btn-pine" style="padding:6px 10px; font-size:0.8rem;" type="button">+ Add</button>
+              <button id="btn-reset-qs" class="btn btn-cream" style="padding:6px 10px; font-size:0.8rem;" type="button">Reset Default</button>
+            </div>
+          </div>
+          <div id="q-editor-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-cream" data-close="modal-settings" type="button">Cancel</button>
+        <button id="btn-save-settings" class="btn btn-pine" type="button">💾 Save &amp; Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION SCRIPT
+  ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         1. BAKED-IN QUESTIONS & CRISP BUILT-IN CHRISTMAS SVG
+      ------------------------------------------------------------------- */
+      const DEFAULT_QUESTIONS = [
+        {
+          q: "It's tea time.",
+          correct: "Please help yourself.",
+          options: ["Please help yourself.", "Come in, please.", "Good morning.", "She's in the kitchen."]
+        },
+        {
+          q: "Good afternoon.",
+          correct: "Good afternoon.",
+          options: ["Good afternoon.", "Good morning.", "Good night.", "Goodbye."]
+        },
+        {
+          q: "Welcome!",
+          correct: "Come in, please.",
+          options: ["Come in, please.", "Please help yourself.", "Good night.", "I have a turtle."]
+        },
+        {
+          q: "Where's your mom?",
+          correct: "She's in the kitchen.",
+          options: ["She's in the kitchen.", "He's in the kitchen.", "Yes, I do.", "Your mom is in the kitchen."]
+        },
+        {
+          q: "Do you have a dog?",
+          correct: "No, I don't. I have a turtle.",
+          options: ["No, I don't. I have a turtle.", "Yes, I do.", "No, I don't. I have a dog.", "Please help yourself."]
+        }
+      ];
+
+      const DEFAULT_MYSTERY_SVG = `
+        <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bgNight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1c2c4c"/>
+              <stop offset="100%" stop-color="#2e4a70"/>
+            </linearGradient>
+            <linearGradient id="woodTbl" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8d5a3b"/>
+              <stop offset="100%" stop-color="#5a341f"/>
+            </linearGradient>
+          </defs>
+          <!-- Cozy Winter Background -->
+          <rect width="800" height="500" fill="url(#bgNight)"/>
+          <!-- Twinkling Stars -->
+          <circle cx="80" cy="60" r="3" fill="#fff6e0"/><circle cx="190" cy="95" r="2.5" fill="#fff6e0"/>
+          <circle cx="310" cy="45" r="3.5" fill="#f4b400"/><circle cx="480" cy="70" r="3" fill="#fff6e0"/>
+          <circle cx="710" cy="55" r="3.5" fill="#f4b400"/><circle cx="630" cy="110" r="2.5" fill="#fff6e0"/>
+
+          <!-- Glowing Christmas Tree (Right) -->
+          <rect x="615" y="295" width="38" height="45" rx="4" fill="#6d4c41"/>
+          <polygon points="634,65 545,175 723,175" fill="#1e6b45"/>
+          <polygon points="634,120 520,240 748,240" fill="#237d51"/>
+          <polygon points="634,180 495,305 773,305" fill="#2b9360"/>
+          <!-- Tree Star -->
+          <polygon points="634,35 643,58 668,58 648,72 655,95 634,80 613,95 620,72 600,58 625,58" fill="#f4b400"/>
+          <!-- Ornaments -->
+          <circle cx="600" cy="155" r="9" fill="#e74c3c"/><circle cx="665" cy="160" r="8" fill="#f4b400"/>
+          <circle cx="575" cy="220" r="9" fill="#f4b400"/><circle cx="645" cy="212" r="9" fill="#e74c3c"/>
+          <circle cx="695" cy="228" r="8" fill="#fffdf8"/><circle cx="555" cy="282" r="10" fill="#e74c3c"/>
+          <circle cx="628" cy="276" r="9" fill="#f4b400"/><circle cx="705" cy="284" r="10" fill="#e74c3c"/>
+
+          <!-- Candy Canes (Left Background) -->
+          <g transform="translate(85, 165) rotate(-14)">
+            <path d="M20 155 L20 45 A24 24 0 0 1 68 45" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
+            <path d="M20 155 L20 45 A24 24 0 0 1 68 45" fill="none" stroke="#c0392b" stroke-width="18" stroke-dasharray="14 14" stroke-linecap="round"/>
+          </g>
+          <g transform="translate(175, 175) rotate(12)">
+            <path d="M20 150 L20 45 A24 24 0 0 1 68 45" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
+            <path d="M20 150 L20 45 A24 24 0 0 1 68 45" fill="none" stroke="#1e6b45" stroke-width="16" stroke-dasharray="12 12" stroke-linecap="round"/>
+          </g>
+
+          <!-- Wooden Table & Festive Runner -->
+          <rect x="0" y="325" width="800" height="175" fill="url(#woodTbl)"/>
+          <polygon points="150,325 650,325 710,500 90,500" fill="#c0392b"/>
+          <polygon points="170,325 630,325 685,500 115,500" fill="none" stroke="#f4b400" stroke-width="5" stroke-dasharray="14 10"/>
+
+          <!-- Plate of Santa's Chocolate Chip Cookies (Center-Left) -->
+          <g transform="translate(185, 345)">
+            <ellipse cx="120" cy="82" rx="118" ry="32" fill="#fffdf8" stroke="#d5bfa3" stroke-width="5"/>
+            <ellipse cx="120" cy="80" rx="88" ry="20" fill="#f0dfc4"/>
+            <!-- Cookie 1 -->
+            <circle cx="80" cy="64" r="34" fill="#d99b52" stroke="#8d5a2b" stroke-width="4"/>
+            <circle cx="70" cy="54" r="5" fill="#3e2723"/><circle cx="92" cy="56" r="4.5" fill="#3e2723"/>
+            <circle cx="78" cy="74" r="5.5" fill="#3e2723"/><circle cx="62" cy="72" r="4" fill="#3e2723"/>
+            <!-- Cookie 2 -->
+            <circle cx="155" cy="64" r="34" fill="#cf8d43" stroke="#8d5a2b" stroke-width="4"/>
+            <circle cx="145" cy="54" r="4.5" fill="#3e2723"/><circle cx="168" cy="60" r="5" fill="#3e2723"/>
+            <circle cx="152" cy="75" r="4.5" fill="#3e2723"/>
+            <!-- Cookie 3 (Top) -->
+            <circle cx="118" cy="40" r="34" fill="#e5aa63" stroke="#8d5a2b" stroke-width="4"/>
+            <circle cx="106" cy="32" r="5" fill="#3e2723"/><circle cx="130" cy="30" r="4.5" fill="#3e2723"/>
+            <circle cx="120" cy="49" r="5.5" fill="#3e2723"/><circle cx="102" cy="48" r="4" fill="#3e2723"/>
+          </g>
+
+          <!-- Tall Glass of Cold Milk (Center-Right) -->
+          <g transform="translate(465, 255)">
+            <ellipse cx="42" cy="170" rx="40" ry="11" fill="#3e2723" opacity="0.35"/>
+            <path d="M8 16 L76 16 L66 164 Q42 174 18 164 Z" fill="#ffffff" stroke="#cfd8dc" stroke-width="5"/>
+            <path d="M13 46 L71 46 L63 159 Q42 168 21 159 Z" fill="#fffdf8"/>
+            <ellipse cx="42" cy="46" rx="29" ry="7" fill="#f0dfc4"/>
+            <!-- Striped Straw -->
+            <line x1="52" y1="42" x2="74" y2="-16" stroke="#c0392b" stroke-width="9" stroke-linecap="round"/>
+            <line x1="52" y1="42" x2="74" y2="-16" stroke="#ffffff" stroke-width="9" stroke-dasharray="8 8" stroke-linecap="round"/>
+          </g>
+
+          <!-- Banner Text -->
+          <text x="400" y="480" text-anchor="middle" fill="#fffdf8" font-family="Segoe UI, sans-serif" font-size="26" font-weight="900" letter-spacing="2">
+            MERRY CHRISTMAS!
+          </text>
+        </svg>
+      `;
+
+      /* -------------------------------------------------------------------
+         2. SAFE STORAGE & URL PARAMS
+      ------------------------------------------------------------------- */
+      const SETTINGS_KEY = 'cookies_milk_settings_v2';
+      const LETTERS = ['A', 'B', 'C', 'D'];
+
+      function safeGetStorage(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSetStorage(key, val) {
+        try { window.localStorage.setItem(key, val); } catch (e) {}
+      }
+
+      function randomRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const isUrlLockedStudent = params.has('room') && params.get('role') === 'student';
+      const ROOM_CODE = (params.get('room') || randomRoomCode()).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'XMAS';
+      const CLIENT_ID = 'stu_' + Math.random().toString(36).slice(2, 10);
+
+      /* -------------------------------------------------------------------
+         3. SETTINGS & ROOM STATE
+      ------------------------------------------------------------------- */
+      let settings = {
+        voiceName: '',
+        rate: 0.95,
+        elevenKey: '',
+        elevenVoice: '21m00Tcm4TlvDq8ikWAM',
+        goalPct: 75,
+        customPicture: '',
+        firebaseUrl: '',
+        questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS))
+      };
+
+      try {
+        const saved = safeGetStorage(SETTINGS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          settings = Object.assign(settings, parsed);
+          if (!Array.isArray(settings.questions) || !settings.questions.length) {
+            settings.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+          }
+        }
+      } catch (e) {}
+
+      let activeMode = isUrlLockedStudent ? 'student' : 'teacher';
+      let myChoiceIndex = null;
+      let audioCache = {}; // ElevenLabs blob URL cache per question text
+      let currentAudioEl = null;
+
+      let roomState = {
+        questionIndex: 0,
+        phase: 'listen', // 'listen' | 'open' | 'reveal' | 'uncover'
+        questionText: '',
+        shuffledOptions: [],
+        correctIndex: 0,
+        totalQuestions: settings.questions.length,
+        goalPct: settings.goalPct,
+        votes: {}, // { clientId: choiceIndex }
+        earnedCookies: [], // array of question indices that hit goalPct
+        uncoveredBoxes: [false, false, false, false, false],
+        updatedAt: Date.now()
+      };
+
+      /* -------------------------------------------------------------------
+         4. SYNC LAYER (BroadcastChannel + localStorage + Optional Firebase REST)
+      ------------------------------------------------------------------- */
+      const ROOM_STORAGE_KEY = 'cookies_milk_room_' + ROOM_CODE;
+      let bc = null;
+      let fbPollTimer = null;
+
+      try {
+        if ('BroadcastChannel' in window) {
+          bc = new BroadcastChannel('cookies_milk_ch_' + ROOM_CODE);
+          bc.onmessage = function (ev) {
+            if (!ev || !ev.data) return;
+            handleSyncMessage(ev.data);
+          };
+        }
+      } catch (e) { bc = null; }
+
+      window.addEventListener('storage', function (ev) {
+        if (ev.key === ROOM_STORAGE_KEY && ev.newValue) {
+          try {
+            const incoming = JSON.parse(ev.newValue);
+            applyIncomingRoomState(incoming);
+          } catch (e) {}
+        }
+      });
+
+      function handleSyncMessage(msg) {
+        if (msg.type === 'state' && msg.state) {
+          applyIncomingRoomState(msg.state);
+        } else if (msg.type === 'vote' && activeMode === 'teacher') {
+          if (roomState.phase === 'open') {
+            roomState.votes[msg.clientId] = msg.choiceIndex;
+            roomState.updatedAt = Date.now();
+            broadcastState();
+            renderAll();
+          }
+        }
+      }
+
+      function applyIncomingRoomState(incoming) {
+        if (!incoming || typeof incoming !== 'object') return;
+        if (incoming.questionIndex !== roomState.questionIndex || incoming.phase === 'listen') {
+          if (incoming.phase === 'listen') myChoiceIndex = null;
+        }
+        roomState = Object.assign(roomState, incoming);
+        if (roomState.votes && typeof roomState.votes[CLIENT_ID] === 'number') {
+          myChoiceIndex = roomState.votes[CLIENT_ID];
+        }
+        renderAll();
+      }
+
+      function getFirebaseEndpoint() {
+        const raw = (settings.firebaseUrl || '').trim().replace(/\/+$/, '');
+        if (!raw || !raw.startsWith('http')) return '';
+        return raw + '/cookies_milk_listen/' + ROOM_CODE + '.json';
+      }
+
+      function broadcastState() {
+        roomState.updatedAt = Date.now();
+        try { safeSetStorage(ROOM_STORAGE_KEY, JSON.stringify(roomState)); } catch (e) {}
+        try { if (bc) bc.postMessage({ type: 'state', state: roomState }); } catch (e) {}
+
+        const fbUrl = getFirebaseEndpoint();
+        if (fbUrl) {
+          try {
+            fetch(fbUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(roomState)
+            }).catch(function () {});
+          } catch (e) {}
+        }
+      }
+
+      function sendVote(choiceIndex) {
+        if (roomState.phase !== 'open') return;
+        myChoiceIndex = choiceIndex;
+        roomState.votes[CLIENT_ID] = choiceIndex;
+
+        // If teacher is previewing in-app Student View, update & broadcast directly
+        if (!isUrlLockedStudent) {
+          broadcastState();
+        } else {
+          try { if (bc) bc.postMessage({ type: 'vote', clientId: CLIENT_ID, choiceIndex: choiceIndex }); } catch (e) {}
+          const fbUrl = getFirebaseEndpoint();
+          if (fbUrl) {
+            const voteUrl = fbUrl.replace(/\.json$/, '/votes/' + CLIENT_ID + '.json');
+            try {
+              fetch(voteUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(choiceIndex)
+              }).catch(function () {});
+            } catch (e) {}
+          }
+        }
+        renderAll();
+      }
+
+      function startFirebasePolling() {
+        if (fbPollTimer) clearInterval(fbPollTimer);
+        const fbUrl = getFirebaseEndpoint();
+        document.getElementById('badge-sync').textContent = fbUrl ? 'Firebase Sync' : 'Local Sync';
+        if (!fbUrl) return;
+
+        fbPollTimer = setInterval(function () {
+          try {
+            fetch(fbUrl)
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (data) {
+                if (!data) return;
+                if (isUrlLockedStudent) {
+                  applyIncomingRoomState(data);
+                } else if (data.votes && roomState.phase === 'open') {
+                  roomState.votes = Object.assign({}, roomState.votes, data.votes);
+                  renderAll();
+                }
+              })
+              .catch(function () {});
+          } catch (e) {}
+        }, 1500);
+      }
+
+      /* -------------------------------------------------------------------
+         5. AUDIO ENGINE (Browser TTS + Optional ElevenLabs with Fallback)
+      ------------------------------------------------------------------- */
+      function setSpeakingUI(isSpeaking) {
+        const wave = document.getElementById('audio-wave');
+        if (wave) wave.classList.toggle('speaking', isSpeaking);
+      }
+
+      function speakBrowserTTS(text) {
+        try {
+          if (!('speechSynthesis' in window)) {
+            showToast('Browser TTS not supported on this device.');
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = parseFloat(settings.rate) || 0.95;
+          const voices = window.speechSynthesis.getVoices();
+          if (settings.voiceName) {
+            const found = voices.find(function (v) { return v.name === settings.voiceName; });
+            if (found) utter.voice = found;
+          }
+          utter.onstart = function () { setSpeakingUI(true); };
+          utter.onend = function () { setSpeakingUI(false); };
+          utter.onerror = function () { setSpeakingUI(false); };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          setSpeakingUI(false);
+        }
+      }
+
+      async function playQuestionAudio() {
+        const text = roomState.questionText;
+        if (!text) return;
+
+        if (currentAudioEl) {
+          try { currentAudioEl.pause(); } catch (e) {}
+          currentAudioEl = null;
+        }
+
+        const key = (settings.elevenKey || '').trim();
+        const voiceId = (settings.elevenVoice || '21m00Tcm4TlvDq8ikWAM').trim();
+
+        if (key) {
+          try {
+            setSpeakingUI(true);
+            let blobUrl = audioCache[text + '|' + voiceId];
+            if (!blobUrl) {
+              const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(voiceId), {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'xi-api-key': key
+                },
+                body: JSON.stringify({
+                  text: text,
+                  model_id: 'eleven_monolingual_v1'
+                })
+              });
+              if (!res.ok) throw new Error('ElevenLabs error');
+              const blob = await res.blob();
+              blobUrl = URL.createObjectURL(blob);
+              audioCache[text + '|' + voiceId] = blobUrl;
+            }
+            const audio = new Audio(blobUrl);
+            currentAudioEl = audio;
+            audio.onended = function () { setSpeakingUI(false); };
+            audio.onerror = function () { setSpeakingUI(false); speakBrowserTTS(text); };
+            await audio.play();
+            return;
+          } catch (e) {
+            setSpeakingUI(false);
+            showToast('ElevenLabs unavailable — using Browser TTS.');
+          }
+        }
+
+        speakBrowserTTS(text);
+      }
+
+      /* -------------------------------------------------------------------
+         6. GAME LOGIC
+      ------------------------------------------------------------------- */
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function loadQuestion(index) {
+        const qs = settings.questions;
+        const safeIdx = Math.max(0, Math.min(index, qs.length - 1));
+        const item = qs[safeIdx];
+        const shuffled = shuffle(item.options);
+        const correctIdx = shuffled.indexOf(item.correct);
+
+        roomState.questionIndex = safeIdx;
+        roomState.phase = 'listen';
+        roomState.questionText = item.q;
+        roomState.shuffledOptions = shuffled;
+        roomState.correctIndex = correctIdx >= 0 ? correctIdx : 0;
+        roomState.totalQuestions = qs.length;
+        roomState.goalPct = settings.goalPct;
+        roomState.votes = {};
+        myChoiceIndex = null;
+
+        broadcastState();
+        renderAll();
+      }
+
+      function computeVoteStats() {
+        const counts = [0, 0, 0, 0];
+        const voteEntries = Object.values(roomState.votes || {});
+        voteEntries.forEach(function (idx) {
+          if (typeof idx === 'number' && idx >= 0 && idx < 4) counts[idx]++;
+        });
+        const total = voteEntries.length;
+        const correctCount = counts[roomState.correctIndex] || 0;
+        const accuracy = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+        return { counts: counts, total: total, correctCount: correctCount, accuracy: accuracy };
+      }
+
+      function simulateVotes() {
+        if (roomState.phase !== 'open') return;
+        const n = 12;
+        for (let i = 0; i < n; i++) {
+          const id = 'sim_' + i;
+          // ~80% chance to pick correct answer for realistic classroom consensus
+          const pick = Math.random() < 0.78
+            ? roomState.correctIndex
+            : Math.floor(Math.random() * 4);
+          roomState.votes[id] = pick;
+        }
+        broadcastState();
+        renderAll();
+        showToast('Added 12 simulated student votes!');
+      }
+
+      function revealAnswer() {
+        roomState.phase = 'reveal';
+        const stats = computeVoteStats();
+        if (stats.total > 0 && stats.accuracy >= roomState.goalPct) {
+          if (!roomState.earnedCookies.includes(roomState.questionIndex)) {
+            roomState.earnedCookies.push(roomState.questionIndex);
+          }
+        }
+        broadcastState();
+        renderAll();
+      }
+
+      function toggleBox(boxIdx) {
+        if (boxIdx < 0 || boxIdx >= 5) return;
+        roomState.uncoveredBoxes[boxIdx] = true;
+        broadcastState();
+        renderAll();
+      }
+
+      function resetGame() {
+        roomState.earnedCookies = [];
+        roomState.uncoveredBoxes = [false, false, false, false, false];
+        loadQuestion(0);
+        showToast('Game reset to Question 1!');
+      }
+
+      /* -------------------------------------------------------------------
+         7. RENDERING
+      ------------------------------------------------------------------- */
+      function renderAll() {
+        const qNum = roomState.questionIndex + 1;
+        const totalQ = roomState.totalQuestions || settings.questions.length;
+        const uncoveredCount = (roomState.uncoveredBoxes || []).filter(Boolean).length;
+
+        // Header badges
+        document.getElementById('badge-progress').textContent = 'Question ' + qNum + ' of ' + totalQ;
+        document.getElementById('badge-room').textContent = 'Room ' + ROOM_CODE;
+        document.getElementById('hdr-uncovered').textContent = uncoveredCount;
+
+        // Mode visibility
+        const isTeacher = activeMode === 'teacher' && !isUrlLockedStudent;
+        document.getElementById('teacher-view').classList.toggle('hidden', !isTeacher);
+        document.getElementById('student-view').classList.toggle('hidden', isTeacher);
+        document.getElementById('teacher-toolbar').classList.toggle('hidden', !isTeacher);
+        document.getElementById('mode-switch-wrap').classList.toggle('hidden', isUrlLockedStudent);
+
+        document.getElementById('btn-mode-teacher').classList.toggle('active', isTeacher);
+        document.getElementById('btn-mode-student').classList.toggle('active', !isTeacher);
+
+        if (isTeacher) {
+          renderTeacher();
+        } else {
+          renderStudent();
+        }
+      }
+
+      function renderTeacher() {
+        const qNum = roomState.questionIndex + 1;
+        const totalQ = roomState.totalQuestions || settings.questions.length;
+        const isLastQ = qNum >= totalQ;
+
+        // Cookie Goal Meter
+        document.getElementById('goal-target-label').textContent = '(Target: ' + roomState.goalPct + '%)';
+        const meterEl = document.getElementById('cookie-meter');
+        meterEl.innerHTML = '';
+        for (let i = 0; i < totalQ; i++) {
+          const dot = document.createElement('div');
+          const earned = (roomState.earnedCookies || []).includes(i);
+          dot.className = 'cookie-dot' + (earned ? ' earned' : '');
+          dot.textContent = '🍪';
+          dot.title = 'Question ' + (i + 1) + (earned ? ' — Goal Reached!' : '');
+          meterEl.appendChild(dot);
+        }
+
+        // Phase sections
+        const pListen = document.getElementById('phase-listen');
+        const pOpenReveal = document.getElementById('phase-open-reveal');
+        const pUncover = document.getElementById('phase-uncover');
+
+        pListen.classList.toggle('hidden', roomState.phase !== 'listen');
+        pOpenReveal.classList.toggle('hidden', roomState.phase !== 'open' && roomState.phase !== 'reveal');
+        pUncover.classList.toggle('hidden', roomState.phase !== 'uncover');
+
+        if (roomState.phase === 'listen') {
+          document.getElementById('listen-q-heading').textContent = 'Question ' + qNum + ' of ' + totalQ;
+        }
+
+        if (roomState.phase === 'open' || roomState.phase === 'reveal') {
+          const isReveal = roomState.phase === 'reveal';
+          const stats = computeVoteStats();
+
+          // Choral Read Banner
+          const choral = document.getElementById('choral-banner');
+          choral.classList.toggle('hidden', !isReveal);
+          document.getElementById('choral-question').textContent = '"' + roomState.questionText + '"';
+
+          // Vote count & accuracy
+          document.getElementById('vote-count-label').textContent = stats.total + (stats.total === 1 ? ' vote' : ' votes');
+          const accBadge = document.getElementById('accuracy-badge');
+          if (isReveal) {
+            accBadge.classList.remove('hidden');
+            const hit = stats.total > 0 && stats.accuracy >= roomState.goalPct;
+            accBadge.textContent = (hit ? '🍪 Goal Hit! ' : 'Class Accuracy: ') + stats.accuracy + '%';
+            accBadge.className = 'pill ' + (hit ? 'pill-pine' : 'pill-gold');
+          } else {
+            accBadge.classList.add('hidden');
+          }
+
+          document.getElementById('btn-sim-votes').classList.toggle('hidden', isReveal);
+
+          // Render 4 Vote Bars
+          const grid = document.getElementById('teacher-choices');
+          grid.innerHTML = '';
+          (roomState.shuffledOptions || []).forEach(function (optText, idx) {
+            const count = stats.counts[idx] || 0;
+            const pct = stats.total > 0 ? Math.round((count / stats.total) * 100) : 0;
+            const isCorrect = idx === roomState.correctIndex;
+
+            const card = document.createElement('div');
+            card.className = 'vote-card' + (isReveal ? (isCorrect ? ' correct' : ' dimmed') : '');
+
+            const fill = document.createElement('div');
+            fill.className = 'vote-fill';
+            fill.style.width = pct + '%';
+
+            const content = document.createElement('div');
+            content.className = 'vote-content';
+
+            const left = document.createElement('div');
+            left.className = 'vote-left';
+
+            const badge = document.createElement('div');
+            badge.className = 'letter-badge';
+            badge.textContent = LETTERS[idx];
+
+            const label = document.createElement('div');
+            label.className = 'choice-label';
+            label.textContent = optText + (isReveal && isCorrect ? ' ✓' : '');
+
+            left.appendChild(badge);
+            left.appendChild(label);
+
+            const stat = document.createElement('div');
+            stat.className = 'vote-stat';
+            stat.textContent = count + ' (' + pct + '%)';
+
+            content.appendChild(left);
+            content.appendChild(stat);
+            card.appendChild(fill);
+            card.appendChild(content);
+            grid.appendChild(card);
+          });
+
+          // Buttons
+          document.getElementById('btn-reveal').classList.toggle('hidden', isReveal);
+          document.getElementById('btn-go-uncover').classList.toggle('hidden', !isReveal);
+          const nextBtn = document.getElementById('btn-next-q');
+          nextBtn.classList.toggle('hidden', !isReveal);
+          nextBtn.textContent = isLastQ ? '🎉 Finish & See Picture' : 'Next Question →';
+        }
+
+        if (roomState.phase === 'uncover') {
+          renderMysteryPicture();
+          const nextUncoverBtn = document.getElementById('btn-uncover-next');
+          nextUncoverBtn.textContent = isLastQ ? '↺ Play Again' : 'Next Question →';
+        }
+      }
+
+      function renderMysteryPicture() {
+        const picSlot = document.getElementById('mystery-picture-slot');
+        if (settings.customPicture) {
+          picSlot.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = settings.customPicture;
+          img.alt = 'Mystery Reward Picture';
+          picSlot.appendChild(img);
+        } else {
+          picSlot.innerHTML = DEFAULT_MYSTERY_SVG;
+        }
+
+        const grid = document.getElementById('mystery-grid');
+        grid.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+          const opened = !!(roomState.uncoveredBoxes && roomState.uncoveredBoxes[i]);
+          const box = document.createElement('button');
+          box.type = 'button';
+          box.className = 'gift-box' + (opened ? ' opened' : '');
+          box.setAttribute('aria-label', 'Uncover box ' + (i + 1));
+          const num = document.createElement('span');
+          num.className = 'gift-num';
+          num.textContent = String(i + 1);
+          box.appendChild(num);
+          box.addEventListener('click', (function (idx) {
+            return function () { toggleBox(idx); };
+          })(i));
+          grid.appendChild(box);
+        }
+      }
+
+      function renderStudent() {
+        const listenEl = document.getElementById('student-listen');
+        const choicesPanel = document.getElementById('student-choices-panel');
+
+        if (roomState.phase === 'listen' || roomState.phase === 'uncover') {
+          listenEl.classList.remove('hidden');
+          choicesPanel.classList.add('hidden');
+          document.getElementById('student-wait-title').textContent =
+            roomState.phase === 'uncover' ? '🎁 Look at the Smartboard!' : 'Listen carefully...';
+          document.getElementById('student-wait-sub').textContent =
+            roomState.phase === 'uncover' ? 'Which mystery box should we open?' : 'Eyes up on the Smartboard!';
+          return;
+        }
+
+        listenEl.classList.add('hidden');
+        choicesPanel.classList.remove('hidden');
+
+        const isReveal = roomState.phase === 'reveal';
+        const choral = document.getElementById('student-choral');
+        const feedback = document.getElementById('student-feedback');
+        const prompt = document.getElementById('student-prompt');
+
+        choral.classList.toggle('hidden', !isReveal);
+        if (isReveal) {
+          document.getElementById('student-choral-text').textContent = '"' + roomState.questionText + '"';
+          prompt.classList.add('hidden');
+          feedback.classList.remove('hidden');
+          if (myChoiceIndex === roomState.correctIndex) {
+            feedback.className = 'feedback-box feedback-right';
+            feedback.textContent = '🎉 Great job! You got it right!';
+          } else {
+            feedback.className = 'feedback-box feedback-wrong';
+            feedback.textContent = '🍪 Good try! Check the green answer below.';
+          }
+        } else {
+          prompt.classList.remove('hidden');
+          feedback.classList.add('hidden');
+        }
+
+        const list = document.getElementById('student-choice-list');
+        list.innerHTML = '';
+        (roomState.shuffledOptions || []).forEach(function (optText, idx) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          let cls = 'student-choice-btn';
+          if (isReveal) {
+            if (idx === roomState.correctIndex) cls += ' reveal-correct';
+            else if (idx === myChoiceIndex) cls += ' reveal-wrong';
+          } else if (idx === myChoiceIndex) {
+            cls += ' selected';
+          }
+          btn.className = cls;
+          btn.disabled = isReveal;
+
+          const badge = document.createElement('div');
+          badge.className = 'letter-badge';
+          if (isReveal && idx === roomState.correctIndex) badge.style.background = 'var(--pine-main)';
+          badge.textContent = LETTERS[idx];
+
+          const txt = document.createElement('div');
+          txt.className = 'student-choice-text';
+          txt.textContent = optText;
+
+          btn.appendChild(badge);
+          btn.appendChild(txt);
+          btn.addEventListener('click', (function (choiceIdx) {
+            return function () { sendVote(choiceIdx); };
+          })(idx));
+          list.appendChild(btn);
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         8. MODALS, QR, SETTINGS & QUESTION EDITOR
+      ------------------------------------------------------------------- */
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      }
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      function getStudentJoinUrl() {
+        const base = window.location.origin + window.location.pathname;
+        return base + '?room=' + encodeURIComponent(ROOM_CODE) + '&role=student';
+      }
+
+      function openQRModal() {
+        const joinUrl = getStudentJoinUrl();
+        document.getElementById('qr-room-code').textContent = ROOM_CODE;
+        document.getElementById('qr-url-text').textContent = joinUrl;
+
+        const qrImg = document.getElementById('qr-img');
+        const qrFallback = document.getElementById('qr-fallback');
+        qrImg.classList.remove('hidden');
+        qrFallback.classList.add('hidden');
+        qrImg.onerror = function () {
+          qrImg.classList.add('hidden');
+          qrFallback.classList.remove('hidden');
+        };
+        qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=210x210&data=' + encodeURIComponent(joinUrl);
+        openModal('modal-qr');
+      }
+
+      function populateVoices() {
+        const sel = document.getElementById('set-voice');
+        if (!sel) return;
+        let voices = [];
+        try {
+          if ('speechSynthesis' in window) {
+            voices = window.speechSynthesis.getVoices().filter(function (v) {
+              return (v.lang || '').toLowerCase().startsWith('en');
+            });
+          }
+        } catch (e) {}
+        sel.innerHTML = '<option value="">Default English Voice</option>';
+        voices.forEach(function (v) {
+          const opt = document.createElement('option');
+          opt.value = v.name;
+          opt.textContent = v.name + ' (' + v.lang + ')';
+          if (v.name === settings.voiceName) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      let draftQuestions = [];
+
+      function renderQuestionEditor() {
+        const list = document.getElementById('q-editor-list');
+        list.innerHTML = '';
+        draftQuestions.forEach(function (item, qIdx) {
+          const card = document.createElement('div');
+          card.className = 'q-edit-card';
+
+          const top = document.createElement('div');
+          top.style.display = 'flex';
+          top.style.justifyContent = 'space-between';
+          top.style.alignItems = 'center';
+          top.innerHTML = '<strong>Question ' + (qIdx + 1) + '</strong>';
+
+          if (draftQuestions.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-red';
+            delBtn.style.padding = '4px 10px';
+            delBtn.style.fontSize = '0.75rem';
+            delBtn.textContent = 'Delete';
+            delBtn.onclick = function () {
+              draftQuestions.splice(qIdx, 1);
+              renderQuestionEditor();
+            };
+            top.appendChild(delBtn);
+          }
+          card.appendChild(top);
+
+          const qInput = document.createElement('input');
+          qInput.type = 'text';
+          qInput.value = item.q;
+          qInput.placeholder = 'Spoken question...';
+          qInput.style.width = '100%';
+          qInput.style.padding = '7px';
+          qInput.style.borderRadius = '8px';
+          qInput.style.border = '1px solid #d5bfa3';
+          qInput.oninput = function () { item.q = qInput.value; };
+          card.appendChild(qInput);
+
+          for (let oIdx = 0; oIdx < 4; oIdx++) {
+            const oInput = document.createElement('input');
+            oInput.type = 'text';
+            oInput.value = item.options[oIdx] || '';
+            oInput.placeholder = oIdx === 0 ? 'Correct Answer' : 'Distractor ' + oIdx;
+            oInput.style.width = '100%';
+            oInput.style.padding = '6px';
+            oInput.style.borderRadius = '8px';
+            oInput.style.border = oIdx === 0 ? '2px solid #1e6b45' : '1px solid #e0d0b8';
+            oInput.oninput = (function (oi) {
+              return function () {
+                item.options[oi] = oInput.value;
+                if (oi === 0) item.correct = oInput.value;
+              };
+            })(oIdx);
+            card.appendChild(oInput);
+          }
+
+          list.appendChild(card);
+        });
+      }
+
+      function openSettingsModal() {
+        populateVoices();
+        document.getElementById('set-rate').value = settings.rate;
+        document.getElementById('set-rate-val').textContent = Number(settings.rate).toFixed(2) + 'x';
+        document.getElementById('set-eleven-key').value = settings.elevenKey || '';
+        document.getElementById('set-eleven-voice').value = settings.elevenVoice || '21m00Tcm4TlvDq8ikWAM';
+        document.getElementById('set-goal').value = settings.goalPct;
+        document.getElementById('set-goal-val').textContent = settings.goalPct + '%';
+        document.getElementById('set-fb-url').value = settings.firebaseUrl || '';
+
+        draftQuestions = JSON.parse(JSON.stringify(settings.questions));
+        renderQuestionEditor();
+        openModal('modal-settings');
+      }
+
+      function saveSettings() {
+        settings.voiceName = document.getElementById('set-voice').value;
+        settings.rate = parseFloat(document.getElementById('set-rate').value) || 0.95;
+        settings.elevenKey = document.getElementById('set-eleven-key').value.trim();
+        settings.elevenVoice = document.getElementById('set-eleven-voice').value.trim() || '21m00Tcm4TlvDq8ikWAM';
+        settings.goalPct = parseInt(document.getElementById('set-goal').value, 10) || 75;
+        settings.firebaseUrl = document.getElementById('set-fb-url').value.trim();
+
+        const cleaned = draftQuestions.filter(function (item) {
+          return item.q && item.q.trim() && item.options[0] && item.options[0].trim();
+        }).map(function (item) {
+          return {
+            q: item.q.trim(),
+            correct: item.options[0].trim(),
+            options: item.options.map(function (o) { return (o || '').trim() || '—'; })
+          };
+        });
+        if (cleaned.length) settings.questions = cleaned;
+
+        safeSetStorage(SETTINGS_KEY, JSON.stringify(settings));
+        startFirebasePolling();
+        loadQuestion(0);
+        closeModal('modal-settings');
+        showToast('Settings saved!');
+      }
+
+      function showToast(msg) {
+        const area = document.getElementById('toast-area');
+        if (!area) return;
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        area.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 2800);
+      }
+
+      /* -------------------------------------------------------------------
+         9. SNOWFALL & EVENT WIRING
+      ------------------------------------------------------------------- */
+      function initSnow() {
+        const layer = document.getElementById('snow-layer');
+        if (!layer) return;
+        for (let i = 0; i < 20; i++) {
+          const f = document.createElement('div');
+          f.className = 'flake';
+          f.textContent = '❄';
+          f.style.left = (Math.random() * 100) + 'vw';
+          f.style.fontSize = (10 + Math.random() * 12) + 'px';
+          f.style.animationDuration = (9 + Math.random() * 10) + 's';
+          f.style.animationDelay = (-Math.random() * 12) + 's';
+          layer.appendChild(f);
+        }
+      }
+
+      function bindEvents() {
+        // Mode toggle
+        document.getElementById('btn-mode-teacher').addEventListener('click', function () {
+          if (isUrlLockedStudent) return;
+          activeMode = 'teacher';
+          renderAll();
+        });
+        document.getElementById('btn-mode-student').addEventListener('click', function () {
+          activeMode = 'student';
+          renderAll();
+        });
+
+        // Header teacher buttons
+        document.getElementById('btn-open-qr').addEventListener('click', openQRModal);
+        document.getElementById('btn-open-mystery').addEventListener('click', function () {
+          roomState.phase = 'uncover';
+          broadcastState();
+          renderAll();
+        });
+        document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+        document.getElementById('btn-reset-game').addEventListener('click', resetGame);
+
+        // Phase buttons
+        document.getElementById('btn-play-audio').addEventListener('click', playQuestionAudio);
+        document.getElementById('btn-replay-audio').addEventListener('click', playQuestionAudio);
+        document.getElementById('btn-open-answers').addEventListener('click', function () {
+          roomState.phase = 'open';
+          broadcastState();
+          renderAll();
+        });
+        document.getElementById('btn-sim-votes').addEventListener('click', simulateVotes);
+        document.getElementById('btn-reveal').addEventListener('click', revealAnswer);
+        document.getElementById('btn-go-uncover').addEventListener('click', function () {
+          roomState.phase = 'uncover';
+          broadcastState();
+          renderAll();
+        });
+        document.getElementById('btn-next-q').addEventListener('click', function () {
+          if (roomState.questionIndex + 1 >= settings.questions.length) {
+            roomState.phase = 'uncover';
+            broadcastState();
+            renderAll();
+          } else {
+            loadQuestion(roomState.questionIndex + 1);
+          }
+        });
+        document.getElementById('btn-back-to-q').addEventListener('click', function () {
+          roomState.phase = 'reveal';
+          broadcastState();
+          renderAll();
+        });
+        document.getElementById('btn-uncover-next').addEventListener('click', function () {
+          if (roomState.questionIndex + 1 >= settings.questions.length) {
+            resetGame();
+          } else {
+            loadQuestion(roomState.questionIndex + 1);
+          }
+        });
+
+        // QR Modal actions
+        document.getElementById('btn-copy-link').addEventListener('click', function () {
+          const ta = document.createElement('textarea');
+          ta.value = getStudentJoinUrl();
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); showToast('Student join link copied!'); } catch (e) {}
+          document.body.removeChild(ta);
+        });
+        document.getElementById('btn-open-student-tab').addEventListener('click', function () {
+          window.open(getStudentJoinUrl(), '_blank');
+        });
+
+        // Settings Modal actions
+        document.getElementById('set-rate').addEventListener('input', function (e) {
+          document.getElementById('set-rate-val').textContent = Number(e.target.value).toFixed(2) + 'x';
+        });
+        document.getElementById('set-goal').addEventListener('input', function (e) {
+          document.getElementById('set-goal-val').textContent = e.target.value + '%';
+        });
+        document.getElementById('set-pic-file').addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            settings.customPicture = reader.result;
+            showToast('Custom picture loaded! Click Save & Apply.');
+          };
+          reader.readAsDataURL(file);
+        });
+        document.getElementById('btn-reset-pic').addEventListener('click', function () {
+          settings.customPicture = '';
+          showToast('Reset to default Christmas picture.');
+        });
+        document.getElementById('btn-add-q').addEventListener('click', function () {
+          draftQuestions.push({
+            q: 'New question...',
+            correct: 'Correct answer',
+            options: ['Correct answer', 'Option 2', 'Option 3', 'Option 4']
+          });
+          renderQuestionEditor();
+        });
+        document.getElementById('btn-reset-qs').addEventListener('click', function () {
+          draftQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+          renderQuestionEditor();
+        });
+        document.getElementById('btn-save-settings').addEventListener('click', saveSettings);
+
+        // Close modal buttons
+        document.querySelectorAll('[data-close]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            closeModal(btn.getAttribute('data-close'));
+          });
+        });
+
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.onvoiceschanged = populateVoices; } catch (e) {}
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         10. INITIALIZE
+      ------------------------------------------------------------------- */
+      initSnow();
+      bindEvents();
+      startFirebasePolling();
+
+      if (isUrlLockedStudent) {
+        const existing = safeGetStorage(ROOM_STORAGE_KEY);
+        if (existing) {
+          try { applyIncomingRoomState(JSON.parse(existing)); } catch (e) {}
+        }
+        renderAll();
+      } else {
+        loadQuestion(0);
+      }
+    })();
+  </script>
+</body>
+</html>
